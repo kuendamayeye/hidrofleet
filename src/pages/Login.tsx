@@ -138,10 +138,10 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => {
-                setValue('email', 'demo@hydrofleet.ao');
-                setValue('password', 'Hydrofleet2026!');
+                setValue('email', 'demo@hydrofleet.ao', { shouldValidate: true, shouldDirty: true });
+                setValue('password', 'Hydrofleet2026!', { shouldValidate: true, shouldDirty: true });
               }}
-              className="w-full text-left text-[11px] text-app-muted hover:text-app-text rounded px-2 py-1.5 transition-colors"
+              className="w-full text-left text-[11px] text-app-muted hover:text-app-text rounded px-2 py-1.5 transition-colors cursor-pointer"
             >
               <span className="font-mono font-medium text-brand-teal">demo@hydrofleet.ao</span>
               <span className="ml-2 text-app-subtle">/</span>
