@@ -1,0 +1,188 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --app-bg: #f4f8f8;
+  --app-panel: #ffffff;
+  --app-panel-2: #f7fbfb;
+  --app-border: #e2ebeb;
+  --app-text: #102a36;
+  --app-muted: #5c7279;
+  --app-subtle: #8ba0a7;
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: #0a1a21;
+  --app-panel: #102a36;
+  --app-panel-2: #153440;
+  --app-border: #234451;
+  --app-text: #e9f2f2;
+  --app-muted: #9db4b9;
+  --app-subtle: #74909a;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-app-bg text-app-text antialiased;
+  font-family: 'DM Sans', 'Space Grotesk', system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--app-border);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-app-border bg-app-panel shadow-card;
+  }
+  .card-pad {
+    @apply card p-5;
+  }
+  .label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-app-subtle;
+  }
+  .hf-input {
+    @apply w-full rounded-xl border border-app-border bg-app-panel px-3 py-2.5 text-sm text-app-text outline-none transition placeholder:text-app-subtle focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .hf-select {
+    @apply hf-input appearance-none bg-[length:16px] bg-[right_0.7rem_center] bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c7279' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .hf-textarea {
+    @apply hf-input min-h-[84px] resize-y;
+  }
+  .hf-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .hf-table thead th {
+    @apply whitespace-nowrap border-b border-app-border px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-app-subtle;
+  }
+  .hf-table tbody td {
+    @apply border-b border-app-border px-3 py-3 align-middle text-app-text;
+  }
+  .hf-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .hf-table tbody tr {
+    @apply transition-colors hover:bg-app-panel-2;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-app-border;
+  }
+  .link {
+    @apply font-medium text-brand-teal-600 hover:text-brand-teal-600/80 dark:text-brand-teal;
+  }
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/40 focus-visible:ring-offset-2 focus-visible:ring-offset-app-bg;
+  }
+}
+
+/* Leaflet */
+.leaflet-container {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: #dfe9e9;
+  z-index: 0;
+}
+.dark .leaflet-container {
+  background: #0d2028;
+}
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.75) !important;
+}
+.dark .leaflet-control-attribution {
+  background: rgba(16, 42, 54, 0.8) !important;
+  color: #9db4b9 !important;
+}
+.dark .leaflet-control-attribution a {
+  color: #c7d9dc !important;
+}
+.leaflet-bar a {
+  color: #102a36 !important;
+}
+.hf-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(16, 42, 54, 0.35);
+  border: 2px solid #fff;
+}
+.hf-marker--diesel {
+  background: #d97706;
+}
+.hf-marker--hydrogen {
+  background: #27ae83;
+}
+.hf-marker--proposed {
+  background: #fff;
+  color: #188f8b;
+  border: 2px dashed #188f8b;
+}
+.hf-marker--simulated {
+  background: #e8f6f5;
+  color: #188f8b;
+  border: 2px dotted #188f8b;
+}
+.hf-marker--location {
+  background: #102a36;
+  color: #fff;
+  border: 2px solid #fff;
+  width: 14px !important;
+  height: 14px !important;
+}
+.dark .hf-marker--location {
+  background: #20a6a1;
+}
+.hf-tooltip {
+  font-size: 11px;
+  font-weight: 600;
+  color: #102a36;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  body {
+    background: #fff;
+  }
+}
