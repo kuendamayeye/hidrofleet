@@ -1,6 +1,8 @@
-const API_BASE =
+const rawBase =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
   'http://localhost:4000/api/v1';
+
+const API_BASE = rawBase.endsWith('/api/v1') ? rawBase : `${rawBase}/api/v1`;
 
 const TOKEN_KEY = 'hydrofleet_token';
 
