@@ -109,7 +109,7 @@ body {
 
 /* Leaflet */
 .leaflet-container {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'DM Sans', 'Space Grotesk', system-ui, sans-serif;
   background: #dfe9e9;
   z-index: 0;
 }

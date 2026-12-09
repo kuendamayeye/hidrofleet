@@ -5,12 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  CircleDollarSign,
   ClipboardCheck,
   Download,
   FlaskConical,
   Fuel,
-  Gauge,
   Leaf,
   MapPin,
   Package,
@@ -70,13 +68,12 @@ import {
 import { ChartCard, SeriesChart } from '../components/charts';
 import { MapView } from '../components/MapView';
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3;
 
 const STEPS: { id: Step; label: string; hint: string }[] = [
   { id: 1, label: 'Route & truck', hint: 'Corridor and heavy vehicle' },
   { id: 2, label: 'Cargo & energy', hint: 'Payload and assumptions' },
-  { id: 3, label: 'Conditions', hint: 'Road, terrain and driving' },
-  { id: 4, label: 'Results', hint: 'Diesel vs hydrogen' },
+  { id: 3, label: 'Results', hint: 'Diesel vs hydrogen simulation' },
 ];
 
 const ROAD_CONDITIONS = ['good', 'moderate', 'poor'] as const;
@@ -188,8 +185,8 @@ export function RouteSimulatorPage() {
     onSuccess: (data) => {
       setComparison({ diesel: data.diesel, hydrogen: data.hydrogen });
       setFeasibility(data.feasibility);
-      setStep(4);
-      setMaxStep(4);
+      setStep(3);
+      setMaxStep(3);
       success('Simulation complete', 'Diesel and hydrogen results are ready, including corridor refuelling coverage.');
     },
     onError: (error) =>
@@ -254,11 +251,11 @@ export function RouteSimulatorPage() {
     : [];
 
   const goNext = () => {
-    if (step === 3) {
+    if (step === 2) {
       runMutation.mutate();
       return;
     }
-    const next = Math.min(4, step + 1) as Step;
+    const next = Math.min(3, step + 1) as Step;
     setStep(next);
     setMaxStep((current) => (next > current ? next : current));
   };
@@ -379,7 +376,7 @@ export function RouteSimulatorPage() {
             ) : null}
             <div className="mt-4 flex justify-end">
               <Button icon={<ArrowRight className="h-4 w-4" />} onClick={goNext} disabled={!payloadOk}>
-                Continue to cargo
+                Continue to cargo & energy
               </Button>
             </div>
           </Card>
@@ -429,12 +426,6 @@ export function RouteSimulatorPage() {
                   onChange={(event) => update('cargo', { weightT: Number(event.target.value) })}
                 />
               </Field>
-              <Field label="Loading time (h)">
-                <Input type="number" min={0} step={0.5} value={input.cargo.loadingHours} onChange={(event) => update('cargo', { loadingHours: Number(event.target.value) })} />
-              </Field>
-              <Field label="Unloading time (h)">
-                <Input type="number" min={0} step={0.5} value={input.cargo.unloadingHours} onChange={(event) => update('cargo', { unloadingHours: Number(event.target.value) })} />
-              </Field>
               <Field label="Diesel price (AOA/L)" hint="Synthetic planning assumption">
                 <Input type="number" min={0} step={0.01} value={input.energy.dieselPriceAoaPerL} onChange={(event) => update('energy', { dieselPriceAoaPerL: Number(event.target.value) })} />
               </Field>
@@ -464,28 +455,16 @@ export function RouteSimulatorPage() {
                 </Select>
               </Field>
             </div>
-            <div className="mt-3">
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-app-border px-3 py-2.5">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-app-border accent-brand-teal"
-                  checked={input.cargo.refrigeration}
-                  onChange={(event) => update('cargo', { refrigeration: event.target.checked })}
-                />
-                <span>
-                  <span className="block text-sm font-medium text-app-text">Refrigerated cargo</span>
-                  <span className="block text-xs text-app-muted">Adds a 3% energy penalty for cooling load.</span>
-                </span>
-              </label>
-            </div>
             <div className="mt-4 flex justify-between">
               <Button variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => setStep(1)}>Back</Button>
-              <Button icon={<ArrowRight className="h-4 w-4" />} onClick={goNext}>Continue to conditions</Button>
+              <Button icon={<FlaskConical className="h-4 w-4" />} loading={runMutation.isPending} onClick={() => runMutation.mutate()}>
+                Run diesel vs hydrogen simulation
+              </Button>
             </div>
           </Card>
 
           <Card className="p-5">
-            <SectionHeading title="Scenario summary" description="Review before applying operating conditions" />
+            <SectionHeading title="Scenario summary" description="Review before running simulation" />
             <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
               <KeyValue label="Corridor" value={selectedRouteMeta?.name ?? '—'} />
               <KeyValue label="Distance" value={fmtKm(selectedRouteMeta?.distanceKm)} />
@@ -504,74 +483,7 @@ export function RouteSimulatorPage() {
         </div>
       ) : null}
 
-      {step === 3 ? (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_400px]">
-          <Card className="p-5">
-            <SectionHeading title="Operating conditions" description="Condition factors are applied deterministically to energy consumption and speed." />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Road condition">
-                <Select value={input.conditions.roadCondition} onChange={(event) => update('conditions', { roadCondition: event.target.value as SimulationInput['conditions']['roadCondition'] })}>
-                  {ROAD_CONDITIONS.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Traffic">
-                <Select value={input.conditions.traffic} onChange={(event) => update('conditions', { traffic: event.target.value as SimulationInput['conditions']['traffic'] })}>
-                  {TRAFFIC.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Terrain">
-                <Select value={input.conditions.terrain} onChange={(event) => update('conditions', { terrain: event.target.value as SimulationInput['conditions']['terrain'] })}>
-                  {TERRAIN.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Weather">
-                <Select value={input.conditions.weather} onChange={(event) => update('conditions', { weather: event.target.value as SimulationInput['conditions']['weather'] })}>
-                  {WEATHER.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Driving behaviour">
-                <Select value={input.conditions.drivingBehaviour} onChange={(event) => update('conditions', { drivingBehaviour: event.target.value as SimulationInput['conditions']['drivingBehaviour'] })}>
-                  {BEHAVIOUR.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Vehicle maintenance condition">
-                <Select value={input.conditions.maintenanceCondition} onChange={(event) => update('conditions', { maintenanceCondition: event.target.value as SimulationInput['conditions']['maintenanceCondition'] })}>
-                  {MAINTENANCE.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Average speed (km/h)">
-                <Input type="number" min={10} max={120} step={1} value={input.conditions.averageSpeedKmh} onChange={(event) => update('conditions', { averageSpeedKmh: Number(event.target.value) })} />
-              </Field>
-              <Field label="Rest break (minutes)">
-                <Input type="number" min={0} max={240} step={5} value={input.conditions.restBreakMinutes} onChange={(event) => update('conditions', { restBreakMinutes: Number(event.target.value) })} />
-              </Field>
-            </div>
-            <div className="mt-4 flex justify-between">
-              <Button variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => setStep(2)}>Back</Button>
-              <Button icon={<FlaskConical className="h-4 w-4" />} loading={runMutation.isPending} onClick={() => runMutation.mutate()}>
-                Run diesel vs hydrogen simulation
-              </Button>
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <SectionHeading title="Model factors" description="What the conditions change" />
-            <div className="space-y-2 text-[11px] leading-relaxed text-app-muted">
-              <p><span className="font-semibold text-app-text">Road:</span> poor roads increase consumption and reduce speed.</p>
-              <p><span className="font-semibold text-app-text">Terrain:</span> rolling and mountainous profiles raise energy use.</p>
-              <p><span className="font-semibold text-app-text">Weather:</span> rain and wind add consumption; heavy rain reduces speed.</p>
-              <p><span className="font-semibold text-app-text">Behaviour:</span> eco driving saves fuel; aggressive driving uses more.</p>
-              <p><span className="font-semibold text-app-text">Maintenance:</span> poor condition increases consumption.</p>
-            </div>
-            <Divider className="my-4" />
-            <Alert tone="warning" title="Planning estimate">
-              This is a rule-based engineering estimate, not a certified vehicle test or a real operating result. Use it to screen options and assumptions.
-            </Alert>
-          </Card>
-        </div>
-      ) : null}
-
-      {step === 4 && comparison && hydrogenVehicle && dieselVehicle ? (
+      {step === 3 && comparison && hydrogenVehicle && dieselVehicle ? (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Scenario distance" value={fmtKm(totalDistance)} hint={`${hydrogenVehicle.transport.trips} trip(s)${input.route.returnJourney ? ' · return' : ''}`} icon={<MapPin className="h-4 w-4" />} tone="teal" />
@@ -617,31 +529,11 @@ export function RouteSimulatorPage() {
               </div>
             </Card>
 
-            <ChartCard title="Cost structure" subtitle="Scenario total cost by component · AOA">
-              <SeriesChart
-                data={costChart}
-                xKey="label"
-                height={260}
-                stacked
-                series={[
-                  { key: 'energy', label: 'Energy', color: '#D97706' },
-                  { key: 'maintenance', label: 'Maintenance', color: '#20A6A1' },
-                  { key: 'driver', label: 'Driver', color: '#102A36' },
-                  { key: 'routeExpenses', label: 'Route expenses', color: '#7C3AED' },
-                  { key: 'loading', label: 'Loading', color: '#0EA5E9' },
-                  { key: 'other', label: 'Other', color: '#64748B' },
-                ]}
-                valueFormatter={(value) => fmtAoa(value, true)}
-              />
-            </ChartCard>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <ChartCard title="Emissions comparison" subtitle="Tank-to-wheel vs well-to-wheel · kg CO₂">
               <SeriesChart
                 data={emissionChart}
                 xKey="label"
-                height={240}
+                height={260}
                 series={[
                   { key: 'ttw', label: 'TTW', color: '#D97706' },
                   { key: 'wtw', label: 'WTW', color: '#20A6A1' },
@@ -649,7 +541,9 @@ export function RouteSimulatorPage() {
                 valueFormatter={(value) => fmtCo2(value)}
               />
             </ChartCard>
+          </div>
 
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card className="p-4">
               <SectionHeading title="Refuelling requirements" description="Hydrogen range, reserve and corridor coverage" />
               <div className="grid grid-cols-2 gap-3">
@@ -697,9 +591,7 @@ export function RouteSimulatorPage() {
                 Review full infrastructure feasibility <ArrowRight className="h-3 w-3" />
               </Link>
             </Card>
-          </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_400px]">
             <Card>
               <div className="flex items-center justify-between border-b border-app-border px-4 py-3">
                 <div>
@@ -738,7 +630,9 @@ export function RouteSimulatorPage() {
                 <Link to="/insights" className="link inline-flex items-center gap-1 text-[11px]">Open insights <ArrowRight className="h-3 w-3" /></Link>
               </div>
             </Card>
+          </div>
 
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_400px]">
             <Card className="p-4">
               <SectionHeading title="Save this scenario" description="Persist inputs and results to the demo workspace" />
               <p className="text-[11px] leading-relaxed text-app-muted">
@@ -752,8 +646,8 @@ export function RouteSimulatorPage() {
                 <Button className="w-full" variant="outline" icon={<Truck className="h-4 w-4" />} onClick={() => navigate('/compare')}>
                   Compare fleet adoption
                 </Button>
-                <Button className="w-full" variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => { setStep(3); }}>
-                  Adjust conditions
+                <Button className="w-full" variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => { setStep(2); }}>
+                  Adjust cargo & energy
                 </Button>
               </div>
             </Card>

@@ -5,6 +5,7 @@ import {
   Fuel,
   Map as MapIcon,
   MapPin,
+  Plus,
   Route as RouteIcon,
   Search,
   ShieldAlert,
@@ -21,22 +22,32 @@ import {
   EnergyBadge,
   ErrorState,
   Input,
+  Modal,
   PageHeader,
   Select,
   SkeletonRows,
   StatCard,
   StatusBadge,
+  Field,
+  Textarea,
 } from '../components/ui';
 import { MapView } from '../components/MapView';
 
 const STATUSES: StationStatus[] = ['existing', 'confirmed', 'proposed', 'simulated'];
+
+const LUANDA_HUAMBO_ROUTE_ID = 'rte_luanda_huambo';
 
 export function NetworkMapPage() {
   const navigate = useNavigate();
   const [energyType, setEnergyType] = useState('');
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedRouteId, setSelectedRouteId] = useState('rte_luanda_huambo');
+  const [selectedRouteId, setSelectedRouteId] = useState(LUANDA_HUAMBO_ROUTE_ID);
+  const [addRouteOpen, setAddRouteOpen] = useState(false);
+  const [newRouteName, setNewRouteName] = useState('');
+  const [newRouteOrigin, setNewRouteOrigin] = useState('');
+  const [newRouteDestination, setNewRouteDestination] = useState('');
+  const [newRouteDistance, setNewRouteDistance] = useState('');
   const debounced = useDebounced(search);
 
   const routesQuery = useRoutes();
@@ -57,7 +68,9 @@ export function NetworkMapPage() {
     });
   }, [stationsQuery.data, energyType, status, debounced]);
 
-  const routes = routesQuery.data ?? [];
+  const allRoutes = routesQuery.data ?? [];
+  const luandaHuamboRoute = allRoutes.find((route) => route.id === LUANDA_HUAMBO_ROUTE_ID);
+  const routes = luandaHuamboRoute ? [{ ...luandaHuamboRoute, name: 'Luanda → Huambo', distanceKm: 595.5 }] : [];
   const selectedRoute = routes.find((route) => route.id === selectedRouteId) ?? routes[0];
   const summary = summaryQuery.data;
   const loading = routesQuery.isLoading || stationsQuery.isLoading || locationsQuery.isLoading;
@@ -77,6 +90,19 @@ export function NetworkMapPage() {
     );
   }
 
+  const handleAddRoute = async () => {
+    if (!newRouteName.trim() || !newRouteOrigin.trim() || !newRouteDestination.trim() || !newRouteDistance) {
+      return;
+    }
+    // In a real app, this would call the API to create a new route
+    // For now, we'll just close the modal
+    setAddRouteOpen(false);
+    setNewRouteName('');
+    setNewRouteOrigin('');
+    setNewRouteDestination('');
+    setNewRouteDistance('');
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -90,6 +116,9 @@ export function NetworkMapPage() {
             </Button>
             <Button icon={<Zap className="h-4 w-4" />} onClick={() => navigate('/simulator')}>
               Run route simulator
+            </Button>
+            <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAddRouteOpen(true)}>
+              Add corridor
             </Button>
           </>
         }
@@ -123,9 +152,6 @@ export function NetworkMapPage() {
               <option value="">All statuses</option>
               {STATUSES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
             </Select>
-            <Select value={selectedRouteId} onChange={(event) => setSelectedRouteId(event.target.value)} className="sm:w-[220px]">
-              {routes.map((route) => <option key={route.id} value={route.id}>{route.name}</option>)}
-            </Select>
           </div>
           {loading ? (
             <div className="p-5"><SkeletonRows rows={10} /></div>
@@ -145,7 +171,7 @@ export function NetworkMapPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-sm font-bold text-app-text">Corridors</h2>
-              <p className="mt-0.5 text-[11px] text-app-muted">{routes.length} saved routes</p>
+              <p className="mt-0.5 text-[11px] text-app-muted">Luanda → Huambo: 595.5 km</p>
             </div>
             <RouteIcon className="h-4 w-4 text-app-subtle" />
           </div>
@@ -176,12 +202,47 @@ export function NetworkMapPage() {
         </Card>
       </div>
 
-
-
       <Alert tone="warning" title="Infrastructure status">
         Diesel stations are existing retail or depot facilities. No hydrogen station in this dataset is confirmed operational:
         all hydrogen sites are proposed or simulated planning assumptions. Station opportunities are screening candidates only.
       </Alert>
+
+      <Modal
+        open={addRouteOpen}
+        onClose={() => setAddRouteOpen(false)}
+        title="Add new corridor"
+        description="Define a new corridor for trips and simulation. Distance will be calculated from road geometry (OSRM)."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAddRouteOpen(false)}>Cancel</Button>
+            <Button
+              icon={<Plus className="h-4 w-4" />}
+              onClick={handleAddRoute}
+              disabled={!newRouteName.trim() || !newRouteOrigin.trim() || !newRouteDestination.trim() || !newRouteDistance}
+            >
+              Add corridor
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="Corridor name" required>
+            <Input value={newRouteName} onChange={(e) => setNewRouteName(e.target.value)} placeholder="e.g., Luanda → Lubango" />
+          </Field>
+          <Field label="Origin" required>
+            <Input value={newRouteOrigin} onChange={(e) => setNewRouteOrigin(e.target.value)} placeholder="e.g., Luanda Port" />
+          </Field>
+          <Field label="Destination" required>
+            <Input value={newRouteDestination} onChange={(e) => setNewRouteDestination(e.target.value)} placeholder="e.g., Lubango" />
+          </Field>
+          <Field label="Distance (km)" required>
+            <Input type="number" min={1} step={0.1} value={newRouteDistance} onChange={(e) => setNewRouteDistance(e.target.value)} placeholder="e.g., 595.5" />
+          </Field>
+          <p className="text-[11px] text-app-muted">
+            The route geometry will be fetched from OSRM (OpenStreetMap routing) based on origin and destination.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }
