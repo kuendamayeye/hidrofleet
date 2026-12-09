@@ -30,6 +30,7 @@ import { useTheme } from '../lib/theme';
 import { fmtNumber, initials, roleLabel, timeAgo } from '../lib/format';
 import type { Notification } from '../lib/types';
 import { Badge } from './ui';
+import { BrandLogo } from './Logo';
 
 interface NavItem {
   label: string;
@@ -88,13 +89,7 @@ function useClickOutside(onOutside: () => void) {
 function BrandMark({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex items-center gap-2.5 px-1">
-      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-brand-emerald shadow-lg shadow-brand-teal/20">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-          <path d="M3 16c2.2 0 2.2-2 4.5-2s2.3 2 4.5 2 2.3-2 4.5-2 2.3 2 4.5 2" />
-          <path d="M3 20c2.2 0 2.2-2 4.5-2s2.3 2 4.5 2 2.3-2 4.5-2 2.3 2 4.5 2" opacity="0.55" />
-          <path d="M12 3v7m0-7L8.5 7M12 3l3.5 4" />
-        </svg>
-      </span>
+      <BrandLogo variant="mark" tone="color" className="h-9 w-9" />
       {!collapsed ? (
         <div className="min-w-0">
           <p className="font-display text-[15px] font-extrabold tracking-[0.06em] text-white">
@@ -306,7 +301,7 @@ export function AppShell() {
           </button>
 
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-sm font-bold text-app-text">HYDROFLEET</p>
+            <BrandLogo variant="mark" tone="color" className="h-8 w-8" />
           </div>
 
           <div className="relative" ref={notifRef}>
