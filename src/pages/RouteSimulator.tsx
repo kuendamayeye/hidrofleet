@@ -128,7 +128,7 @@ export function RouteSimulatorPage() {
   const selectedRoute = geometryQuery.data?.find((route) => route.id === routeId);
   const usableRangeKm = comparison
     ? Math.max(60, Math.round(comparison.hydrogen.energy.rangeKm * (1 - input!.energy.reservePct / 100)))
-    : 380;
+    : 349;
   const opportunitiesQuery = useStationOpportunities(usableRangeKm);
 
   const update = <K extends keyof SimulationInput>(section: K, values: Partial<SimulationInput[K]>) => {
@@ -160,11 +160,11 @@ export function RouteSimulatorPage() {
         vehicle: {
           ...input.vehicle,
           powertrain: 'hydrogen',
-          hydrogenConsumptionKg100km: input.vehicle.hydrogenConsumptionKg100km || 7.2,
-          hydrogenTankKg: input.vehicle.hydrogenTankKg || 45,
+          hydrogenConsumptionKg100km: input.vehicle.hydrogenConsumptionKg100km || 8.0,
+          hydrogenTankKg: input.vehicle.hydrogenTankKg || 31.08,
           maxRangeKm: input.vehicle.hydrogenTankKg
-            ? Math.round(((input.vehicle.hydrogenTankKg || 45) / (input.vehicle.hydrogenConsumptionKg100km || 7.2)) * 100 * 0.9)
-            : 500,
+            ? Math.round(((input.vehicle.hydrogenTankKg || 31.08) / (input.vehicle.hydrogenConsumptionKg100km || 8.0)) * 100)
+            : 389,
         },
       };
       const [diesel, hydrogen, feas] = await Promise.all([
@@ -332,7 +332,7 @@ export function RouteSimulatorPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Cargo weight (t)" hint="The acceptance scenario uses a 30 t heavy load.">
+              <Field label="Cargo weight (t)" hint="XCIENT reference: 18–24 t cargo (GVW 36–42 t). Acceptance scenario: 30 t.">
                 <Input
                   type="number"
                   min={0.1}
@@ -438,8 +438,8 @@ export function RouteSimulatorPage() {
               <Field label="Hydrogen consumption (kg/100 km)" hint="Fuel-cell heavy truck assumption">
                 <Input type="number" min={0.1} step={0.1} value={input.vehicle.hydrogenConsumptionKg100km || 7.2} onChange={(event) => update('vehicle', { hydrogenConsumptionKg100km: Number(event.target.value) })} />
               </Field>
-              <Field label="Hydrogen tank (kg)" hint="Usable on-board storage">
-                <Input type="number" min={1} step={1} value={input.vehicle.hydrogenTankKg || 45} onChange={(event) => update('vehicle', { hydrogenTankKg: Number(event.target.value) })} />
+              <Field label="Hydrogen tank (kg)" hint="Nominal onboard storage (XCIENT: 31.08 kg @ 350 bar)">
+                <Input type="number" min={1} step={0.01} value={input.vehicle.hydrogenTankKg || 31.08} onChange={(event) => update('vehicle', { hydrogenTankKg: Number(event.target.value) })} />
               </Field>
               <Field label="Reserve (%)" hint="Safety reserve kept at all times">
                 <Input type="number" min={0} max={50} step={1} value={input.energy.reservePct} onChange={(event) => update('energy', { reservePct: Number(event.target.value) })} />
@@ -477,7 +477,7 @@ export function RouteSimulatorPage() {
             </dl>
             <Divider className="my-4" />
             <Alert tone="info" title="Transparent comparison">
-              The same truck, cargo and conditions are evaluated twice: once with a diesel powertrain and once with a hydrogen fuel-cell powertrain. Consumption values are planning assumptions.
+              The same truck, cargo and conditions are evaluated twice: once with a diesel powertrain and once with a hydrogen fuel-cell powertrain. Workbook baseline (595.3 km, 8 kg/100 km): 47.624 kg H₂/trip, min top-up 16.544 kg (full 31.08 kg tank, zero reserve), electrolysis 2,381–2,619 kWh/trip (50–55 kWh/kg, excl. compression), diesel reference 210–240 L/trip.
             </Alert>
           </Card>
         </div>
@@ -505,6 +505,8 @@ export function RouteSimulatorPage() {
                 <tbody>
                   {[
                     ['Energy consumed', `${fmtNumber(dieselVehicle.energy.dieselConsumedL)} L`, fmtKg(hydrogenVehicle.energy.hydrogenConsumedKg), ''],
+                    ['Electrolysis electricity (H₂)', '—', hydrogenVehicle.energy.electrolysisKwhLow ? `${fmtNumber(hydrogenVehicle.energy.electrolysisKwhLow,0)}–${fmtNumber(hydrogenVehicle.energy.electrolysisKwhHigh,0)} kWh` : '—', '50–55 kWh/kg'],
+                    ['Compression + pre-cooling (H₂)', '—', hydrogenVehicle.energy.compressionKwh ? `${fmtNumber(hydrogenVehicle.energy.compressionKwh,0)} kWh` : '—', 'planning est.'],
                     ['Energy cost', fmtAoa(dieselVehicle.financial.energyCost), fmtAoa(hydrogenVehicle.financial.energyCost), fmtDelta(dieselVehicle.financial.energyCost, hydrogenVehicle.financial.energyCost)],
                     ['Total operating cost', fmtAoa(dieselVehicle.financial.total), fmtAoa(hydrogenVehicle.financial.total), fmtDelta(dieselVehicle.financial.total, hydrogenVehicle.financial.total)],
                     ['Cost per tonne-km', fmtAoa(dieselVehicle.financial.costPerTonneKm), fmtAoa(hydrogenVehicle.financial.costPerTonneKm), ''],
@@ -522,9 +524,12 @@ export function RouteSimulatorPage() {
                   ))}
                 </tbody>
               </TableShell>
-              <div className="border-t border-app-border px-4 py-3">
+              <div className="border-t border-app-border px-4 py-3 space-y-1.5">
                 <p className="text-[10px] leading-relaxed text-app-subtle">
                   Hydrogen fuel-cell operation is zero tank-to-wheel CO₂. WTW emissions depend on the selected {titleCase(input.energy.hydrogenPathway)} hydrogen pathway and are not zero. Hydrogen quantities are always in kilograms.
+                </p>
+                <p className="text-[10px] leading-relaxed text-app-subtle">
+                  Workbook check (D=595.3 km, c=8 kg/100 km, C=31.08 kg): H = D×c/100 = 47.624 kg; min top-up = max(0, H−C) = 16.544 kg; electrolysis = H×(50–55) = 2,381–2,619 kWh/trip. Quibala provisional split (332 + 269 = 601 km): 26.56 kg to Quibala, 4.52 kg remaining, 21.52 kg second leg, refill 17.00 kg (R_dest=0) or 20.00 kg (R_dest=3 kg).
                 </p>
               </div>
             </Card>
@@ -590,6 +595,16 @@ export function RouteSimulatorPage() {
               <Link to="/infrastructure" className="link mt-3 inline-flex items-center gap-1 text-[11px]">
                 Review full infrastructure feasibility <ArrowRight className="h-3 w-3" />
               </Link>
+              <div className="mt-4 rounded-xl border border-brand-teal/20 bg-brand-teal-50/40 px-3 py-3 dark:bg-brand-teal/5">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-brand-teal-700 dark:text-brand-teal-300">Workbook check (Luanda–Huambo baseline)</p>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                  <div><span className="text-app-subtle">Trip H₂ (D×c/100): </span><span className="font-semibold text-app-text">{fmtKg((input.route.distanceKm * (input.vehicle.hydrogenConsumptionKg100km || 8)) / 100)} / leg</span></div>
+                  <div><span className="text-app-subtle">Min top-up (H−C): </span><span className="font-semibold text-app-text">{fmtKg(Math.max(0, ((input.route.distanceKm * (input.vehicle.hydrogenConsumptionKg100km || 8)) / 100) - (input.vehicle.hydrogenTankKg || 31.08)))}</span></div>
+                  <div><span className="text-app-subtle">Electrolysis: </span><span className="font-semibold text-app-text">{fmtNumber(((input.route.distanceKm * (input.vehicle.hydrogenConsumptionKg100km || 8)) / 100) * 50,0)}–{fmtNumber(((input.route.distanceKm * (input.vehicle.hydrogenConsumptionKg100km || 8)) / 100) * 55,0)} kWh/leg</span></div>
+                  <div><span className="text-app-subtle">Diesel ref (210–240 L): </span><span className="font-semibold text-app-text">{fmtNumber(210 * input.route.distanceKm / 595.3,1)}–{fmtNumber(240 * input.route.distanceKm / 595.3,1)} L/leg</span></div>
+                </div>
+                <p className="mt-2 text-[10px] leading-relaxed text-app-muted">Quibala provisional split (332+269 km, 601 km, 8 kg/100 km, full 31.08 kg): arrival 4.52 kg, leg-2 use 21.52 kg, refill 17.00 kg (R_dest=0) or 20.00 kg (R_dest=3 kg).</p>
+              </div>
             </Card>
 
             <Card>

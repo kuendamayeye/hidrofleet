@@ -410,6 +410,9 @@ export interface SimulationResult {
     refuelsRequiredTotal: number;
     initialLevelPct: number;
     reservePct: number;
+    electrolysisKwhLow?: number;
+    electrolysisKwhHigh?: number;
+    compressionKwh?: number;
   };
   financial: CostBreakdown & {
     energyCost: number;

@@ -73,7 +73,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if ((error as Error).name === 'AbortError') throw error;
     throw new ApiError(
       0,
-      'Cannot reach the HYDROFLEET API. Confirm the API server is running on port 4000.',
+      `Cannot reach the HYDROFLEET API (${API_BASE}). Check VITE_API_URL, that the API is running, and that CORS_ORIGINS on the API includes this frontend origin.`,
     );
   }
 
