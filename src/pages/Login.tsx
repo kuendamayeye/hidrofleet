@@ -174,23 +174,6 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 rounded-xl border border-app-border bg-app-panel p-3">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-app-subtle">
-              Demo account
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setValue('email', 'demo@hydrofleet.ao', { shouldValidate: true, shouldDirty: true });
-                setValue('password', 'Hydrofleet2026!', { shouldValidate: true, shouldDirty: true });
-              }}
-              className="w-full cursor-pointer rounded px-2 py-1.5 text-left text-[11px] text-app-muted transition-colors hover:text-app-text"
-            >
-              <span className="font-mono font-medium text-brand-teal">demo@hydrofleet.ao</span>
-              <span className="ml-2 text-app-subtle">/</span>
-              <span className="ml-2 font-mono">Hydrofleet2026!</span>
-            </button>
-          </div>
 
           <p className="mt-6 text-center text-[10px] text-app-subtle">
             © {new Date().getFullYear()} HYDROFLEET

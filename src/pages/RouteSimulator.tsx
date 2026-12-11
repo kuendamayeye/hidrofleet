@@ -131,6 +131,33 @@ export function RouteSimulatorPage() {
     : 349;
   const opportunitiesQuery = useStationOpportunities(usableRangeKm);
 
+  // When vehicle changes, align baseline consumption/tank fields so diesel trucks simulate correctly.
+  useEffect(() => {
+    if (!selectedVehicle || !input) return;
+    const isHydrogen = selectedVehicle.energySource === 'hydrogen';
+    const isDiesel = selectedVehicle.energySource === 'diesel';
+    setInput((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        vehicle: {
+          ...current.vehicle,
+          name: `${selectedVehicle.manufacturer} ${selectedVehicle.model}`,
+          powertrain: selectedVehicle.energySource,
+          payloadCapacityT: selectedVehicle.maxPayloadT,
+          gvwT: selectedVehicle.gcwT,
+          dieselConsumptionL100km: isDiesel || selectedVehicle.energySource === 'hybrid' ? selectedVehicle.avgConsumption : (current.vehicle.dieselConsumptionL100km || 35.3),
+          hydrogenConsumptionKg100km: isHydrogen ? selectedVehicle.avgConsumption : (current.vehicle.hydrogenConsumptionKg100km || 8.0),
+          dieselTankL: selectedVehicle.tankUnit === 'L' ? selectedVehicle.tankCapacity : current.vehicle.dieselTankL,
+          hydrogenTankKg: selectedVehicle.tankUnit === 'kg' ? selectedVehicle.tankCapacity : (current.vehicle.hydrogenTankKg || 31.08),
+          maxRangeKm: Math.round((selectedVehicle.tankCapacity / Math.max(selectedVehicle.avgConsumption, 0.1)) * 100),
+        },
+        cargo: { ...current.cargo, weightT: Math.min(current.cargo.weightT, selectedVehicle.maxPayloadT) },
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedVehicle?.id]);
+
   const update = <K extends keyof SimulationInput>(section: K, values: Partial<SimulationInput[K]>) => {
     setInput((current) => (current ? { ...current, [section]: { ...current[section], ...values } } : current));
   };
@@ -143,15 +170,17 @@ export function RouteSimulatorPage() {
       if (input.cargo.weightT > input.vehicle.payloadCapacityT) {
         throw new Error(`Cargo ${input.cargo.weightT} t exceeds the selected truck payload of ${input.vehicle.payloadCapacityT} t.`);
       }
+      const selectedIsDiesel = selectedVehicle?.energySource === 'diesel' || selectedVehicle?.energySource === 'hybrid';
       const dieselInput: SimulationInput = {
         ...input,
         vehicle: {
           ...input.vehicle,
+          name: selectedIsDiesel && selectedVehicle ? `${selectedVehicle.manufacturer} ${selectedVehicle.model}` : input.vehicle.name,
           powertrain: 'diesel',
-          dieselConsumptionL100km: input.vehicle.dieselConsumptionL100km || 31.5,
-          dieselTankL: input.vehicle.dieselTankL || 600,
-          maxRangeKm: input.vehicle.dieselTankL
-            ? Math.round(((input.vehicle.dieselTankL || 600) / (input.vehicle.dieselConsumptionL100km || 31.5)) * 100 * 0.9)
+          dieselConsumptionL100km: input.vehicle.dieselConsumptionL100km || (selectedIsDiesel ? (selectedVehicle?.avgConsumption ?? 35.3) : 35.3),
+          dieselTankL: input.vehicle.dieselTankL || (selectedVehicle?.tankUnit === 'L' ? selectedVehicle.tankCapacity : 600),
+          maxRangeKm: (input.vehicle.dieselTankL || 600)
+            ? Math.round(((input.vehicle.dieselTankL || (selectedVehicle?.tankUnit === 'L' ? selectedVehicle.tankCapacity : 600)) / (input.vehicle.dieselConsumptionL100km || (selectedIsDiesel ? (selectedVehicle?.avgConsumption ?? 35.3) : 35.3))) * 100 * 0.9)
             : 1905,
         },
       };
@@ -159,10 +188,11 @@ export function RouteSimulatorPage() {
         ...input,
         vehicle: {
           ...input.vehicle,
+          name: selectedVehicle?.energySource === 'hydrogen' ? `${selectedVehicle.manufacturer} ${selectedVehicle.model}` : 'Hyundai XCIENT Fuel Cell',
           powertrain: 'hydrogen',
           hydrogenConsumptionKg100km: input.vehicle.hydrogenConsumptionKg100km || 8.0,
           hydrogenTankKg: input.vehicle.hydrogenTankKg || 31.08,
-          maxRangeKm: input.vehicle.hydrogenTankKg
+          maxRangeKm: (input.vehicle.hydrogenTankKg || 31.08)
             ? Math.round(((input.vehicle.hydrogenTankKg || 31.08) / (input.vehicle.hydrogenConsumptionKg100km || 8.0)) * 100)
             : 389,
         },
@@ -339,7 +369,7 @@ export function RouteSimulatorPage() {
                   max={input.vehicle.payloadCapacityT}
                   step={0.5}
                   value={input.cargo.weightT}
-                  onChange={(event) => update('cargo', { weightT: Number(event.target.value) })}
+                  onFocus={(e) => e.target.select()} onChange={(event) => update('cargo', { weightT: event.target.value === '' ? 0 : event.target.valueAsNumber })}
                 />
               </Field>
               <Field label="Trips in this scenario" hint="Multiplies distance, energy and cost.">
@@ -348,7 +378,8 @@ export function RouteSimulatorPage() {
                   min={1}
                   step={1}
                   value={input.route.trips}
-                  onChange={(event) => update('route', { trips: Math.max(1, Number(event.target.value)) })}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(event) => update('route', { trips: Math.max(1, event.target.value === '' ? 1 : event.target.valueAsNumber) })}
                 />
               </Field>
             </div>
@@ -423,29 +454,29 @@ export function RouteSimulatorPage() {
                   max={input.vehicle.payloadCapacityT}
                   step={0.5}
                   value={input.cargo.weightT}
-                  onChange={(event) => update('cargo', { weightT: Number(event.target.value) })}
+                  onFocus={(e) => e.target.select()} onChange={(event) => update('cargo', { weightT: event.target.value === '' ? 0 : event.target.valueAsNumber })}
                 />
               </Field>
               <Field label="Diesel price (AOA/L)" hint="Synthetic planning assumption">
-                <Input type="number" min={0} step={0.01} value={input.energy.dieselPriceAoaPerL} onChange={(event) => update('energy', { dieselPriceAoaPerL: Number(event.target.value) })} />
+                <Input type="number" min={0} step={0.01} value={input.energy.dieselPriceAoaPerL} onFocus={(e) => e.target.select()} onChange={(event) => update('energy', { dieselPriceAoaPerL: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Hydrogen price (AOA/kg)" hint="Delivered green H₂ planning assumption">
-                <Input type="number" min={0} step={1} value={input.energy.hydrogenPriceAoaPerKg} onChange={(event) => update('energy', { hydrogenPriceAoaPerKg: Number(event.target.value) })} />
+                <Input type="number" min={0} step={1} value={input.energy.hydrogenPriceAoaPerKg} onFocus={(e) => e.target.select()} onChange={(event) => update('energy', { hydrogenPriceAoaPerKg: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Diesel consumption (L/100 km)" hint="At 50% payload before condition factors">
-                <Input type="number" min={1} step={0.1} value={input.vehicle.dieselConsumptionL100km || 31.5} onChange={(event) => update('vehicle', { dieselConsumptionL100km: Number(event.target.value) })} />
+                <Input type="number" min={1} step={0.1} value={input.vehicle.dieselConsumptionL100km || 31.5} onFocus={(e) => e.target.select()} onChange={(event) => update('vehicle', { dieselConsumptionL100km: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Hydrogen consumption (kg/100 km)" hint="Fuel-cell heavy truck assumption">
-                <Input type="number" min={0.1} step={0.1} value={input.vehicle.hydrogenConsumptionKg100km || 7.2} onChange={(event) => update('vehicle', { hydrogenConsumptionKg100km: Number(event.target.value) })} />
+                <Input type="number" min={0.1} step={0.1} value={input.vehicle.hydrogenConsumptionKg100km || 7.2} onFocus={(e) => e.target.select()} onChange={(event) => update('vehicle', { hydrogenConsumptionKg100km: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Hydrogen tank (kg)" hint="Nominal onboard storage (XCIENT: 31.08 kg @ 350 bar)">
-                <Input type="number" min={1} step={0.01} value={input.vehicle.hydrogenTankKg || 31.08} onChange={(event) => update('vehicle', { hydrogenTankKg: Number(event.target.value) })} />
+                <Input type="number" min={1} step={0.01} value={input.vehicle.hydrogenTankKg || 31.08} onFocus={(e) => e.target.select()} onChange={(event) => update('vehicle', { hydrogenTankKg: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Reserve (%)" hint="Safety reserve kept at all times">
-                <Input type="number" min={0} max={50} step={1} value={input.energy.reservePct} onChange={(event) => update('energy', { reservePct: Number(event.target.value) })} />
+                <Input type="number" min={0} max={50} step={1} value={input.energy.reservePct} onFocus={(e) => e.target.select()} onChange={(event) => update('energy', { reservePct: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Initial hydrogen level (%)">
-                <Input type="number" min={0} max={100} step={1} value={input.energy.hydrogenInitialLevelPct} onChange={(event) => update('energy', { hydrogenInitialLevelPct: Number(event.target.value) })} />
+                <Input type="number" min={0} max={100} step={1} value={input.energy.hydrogenInitialLevelPct} onFocus={(e) => e.target.select()} onChange={(event) => update('energy', { hydrogenInitialLevelPct: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
               </Field>
               <Field label="Hydrogen pathway">
                 <Select value={input.energy.hydrogenPathway} onChange={(event) => update('energy', { hydrogenPathway: event.target.value as SimulationInput['energy']['hydrogenPathway'] })}>

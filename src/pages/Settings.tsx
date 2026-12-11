@@ -149,7 +149,7 @@ export function SettingsPage() {
             <div className="flex flex-col gap-2 border-b border-app-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-display text-base font-bold text-app-text">Team members</h2>
-                <p className="mt-0.5 text-xs text-app-muted">Demo accounts share the password Hydrofleet2026! — change it for any real deployment.</p>
+                <p className="mt-0.5 text-xs text-app-muted">Manage workspace access and roles. Use strong passwords for any real deployment.</p>
               </div>
               {isAdmin ? (
                 <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setUserModal('new')}>Add user</Button>
@@ -320,9 +320,8 @@ export function SettingsPage() {
             <SectionHeading title="Authentication & persistence" description="How this prototype stores data" />
             <ul className="space-y-1.5">
               {[
-                'Authentication uses a local JWT with bcrypt password hashing for the demo — not Supabase Auth.',
-                'Operational data is persisted to a local JSON file in the API. Supabase migrations and RLS policies are provided as a separate production path.',
-                'The Supabase service-role key is never shipped to the browser.',
+                'Authentication uses a local JWT with bcrypt password hashing for the demo.',
+                'Operational data is persisted to a local JSON database file in the API (api/data/hydrofleet.json). Changes made in the app are saved there.',
                 'No live third-party integrations (telematics, fuel cards or hydrogen suppliers) are connected.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-app-muted">
@@ -612,7 +611,7 @@ function UserModal({
         ) : null}
         <div className="sm:col-span-2">
           <Alert tone="warning">
-            Demo accounts share a known password. Never use these credentials for production data.
+            Use a strong password. For any real deployment, replace seeded credentials and secrets.
           </Alert>
         </div>
       </form>

@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 type Theme = 'light' | 'dark';
-const THEME_KEY = 'hydrofleet_theme';
+const THEME_KEY = 'hydrofleet_theme_v2';
 
 interface ThemeContextValue {
   theme: Theme;

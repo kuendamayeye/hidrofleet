@@ -43,21 +43,21 @@ const STATION_STATUSES: StationStatus[] = ['existing', 'confirmed', 'proposed', 
 
 interface FeasibilityForm {
   routeId: string;
-  tankKg: number;
-  consumptionKg100km: number;
-  startLevelPct: number;
-  reservePct: number;
-  rangeKm: number;
+  tankKg: string;
+  consumptionKg100km: string;
+  startLevelPct: string;
+  reservePct: string;
+  rangeKm: string;
   includeProposed: boolean;
 }
 
 const FEASIBILITY_DEFAULT: FeasibilityForm = {
   routeId: 'rte_luanda_huambo',
-  tankKg: 45,
-  consumptionKg100km: 7.2,
-  startLevelPct: 100,
-  reservePct: 10,
-  rangeKm: 500,
+  tankKg: '31.08', // Hyundai XCIENT Fuel Cell (7x350-bar tanks, nominal)
+  consumptionKg100km: '8', // doc planning estimate (7.5–8.5 kg/100km real world)
+  startLevelPct: '100',
+  reservePct: '10',
+  rangeKm: '389', // informational (31.08/8*100)
   includeProposed: true,
 };
 
@@ -106,15 +106,19 @@ export function InfrastructurePage() {
   const routes = routesQuery.data ?? [];
   const route = routes.find((item) => item.id === form.routeId) ?? routes[0];
 
+  const toNum = (v: string, fallback: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
   const feasibilityMutation = useMutation({
     mutationFn: (payload: FeasibilityForm) =>
       api.post<Feasibility>('/energy-stations/feasibility', {
         routeId: payload.routeId,
-        tankKg: payload.tankKg,
-        consumptionKg100km: payload.consumptionKg100km,
-        startLevelPct: payload.startLevelPct,
-        reservePct: payload.reservePct,
-        rangeKm: payload.rangeKm,
+        tankKg: toNum(payload.tankKg, 31.08),
+        consumptionKg100km: toNum(payload.consumptionKg100km, 8),
+        startLevelPct: Math.min(100, Math.max(0, Number(payload.startLevelPct) || 0)),
+        reservePct: Math.min(50, Math.max(0, Number(payload.reservePct) || 0)),
+        rangeKm: toNum(payload.rangeKm, 389),
         includeProposed: payload.includeProposed,
       }),
     onSuccess: (data) => setFeasibility(data),
@@ -126,8 +130,8 @@ export function InfrastructurePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const update = (key: keyof FeasibilityForm, value: number | boolean | string) =>
-    setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof FeasibilityForm, value: string | boolean) =>
+    setForm((current) => ({ ...current, [key]: value } as FeasibilityForm));
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/energy-stations/${id}`),
@@ -207,11 +211,11 @@ export function InfrastructurePage() {
                 </Select>
               </Field>
             </div>
-            <Field label="Tank (kg)"><Input type="number" min={1} value={form.tankKg} onChange={(e) => update('tankKg', Number(e.target.value))} /></Field>
-            <Field label="Consumption (kg/100 km)"><Input type="number" min={0.1} step={0.1} value={form.consumptionKg100km} onChange={(e) => update('consumptionKg100km', Number(e.target.value))} /></Field>
-            <Field label="Start level (%)"><Input type="number" min={0} max={100} value={form.startLevelPct} onChange={(e) => update('startLevelPct', Number(e.target.value))} /></Field>
-            <Field label="Reserve (%)"><Input type="number" min={0} max={50} value={form.reservePct} onChange={(e) => update('reservePct', Number(e.target.value))} /></Field>
-            <Field label="Rated range (km)"><Input type="number" min={1} value={form.rangeKm} onChange={(e) => update('rangeKm', Number(e.target.value))} /></Field>
+            <Field label="Tank (kg)" hint="Use the truck's real tank (XCIENT: 31.08 kg)"><Input type="number" min={0} step="0.01" value={form.tankKg} onFocus={(e) => e.target.select()} onChange={(e) => update('tankKg', e.target.value)} /></Field>
+            <Field label="Consumption (kg/100 km)" hint="XCIENT planning: 8.0"><Input type="number" min={0} step="0.1" value={form.consumptionKg100km} onFocus={(e) => e.target.select()} onChange={(e) => update('consumptionKg100km', e.target.value)} /></Field>
+            <Field label="Start level (%)"><Input type="number" min={0} max={100} step="1" value={form.startLevelPct} onFocus={(e) => e.target.select()} onChange={(e) => update('startLevelPct', e.target.value)} /></Field>
+            <Field label="Reserve (%)"><Input type="number" min={0} max={50} step="1" value={form.reservePct} onFocus={(e) => e.target.select()} onChange={(e) => update('reservePct', e.target.value)} /></Field>
+            <Field label="Nominal range (km)" hint="Info only; coverage uses tank/consumption"><Input type="number" min={0} step="1" value={form.rangeKm} onFocus={(e) => e.target.select()} onChange={(e) => update('rangeKm', e.target.value)} /></Field>
             <div className="flex items-end">
               <div className="w-full pb-1">
                 <Checkbox label="Include planned" description="Proposed/simulated" checked={form.includeProposed} onChange={(e) => update('includeProposed', e.target.checked)} />

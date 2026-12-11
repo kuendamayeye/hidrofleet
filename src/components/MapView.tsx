@@ -44,18 +44,26 @@ function FitBounds({
   fitKey: string;
 }) {
   const map = useMap();
+  const { theme } = useTheme();
 
   useEffect(() => {
-    map.invalidateSize();
-    if (points.length === 0) return;
+    // ensure correct sizing when switching theme/layout
+    const t = window.setTimeout(() => map.invalidateSize(), 80);
+    if (points.length === 0) return () => window.clearTimeout(t);
     if (points.length === 1) {
       map.setView(points[0], 9);
-      return;
+      return () => window.clearTimeout(t);
     }
     const bounds = L.latLngBounds(points.map(([lat, lng]) => L.latLng(lat, lng)));
     map.fitBounds(bounds, { padding: [34, 34], maxZoom: 9 });
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, map]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => map.invalidateSize(), 120);
+    return () => window.clearTimeout(t);
+  }, [theme, map]);
 
   return null;
 }
